@@ -18,7 +18,7 @@ Install agent-config skills and rules.
   --rules     install only rules
   --all       all agent targets: Cursor + Claude + Codex (default)
   --cursor    Cursor skills in the shared root; Cursor-native rules
-  --claude    Claude Code roots
+  --claude    local Claude Code roots (Claude Chat and Cowork use an account plugin)
   --agents    Codex roots
   --codex     alias for --agents
   --package   install one complete skills package
@@ -529,5 +529,8 @@ if [[ $WANTS_RULES -eq 1 ]]; then
   fi
 fi
 
+if [[ $WANTS_SKILLS -eq 1 && $WANTS_CLAUDE -eq 1 ]]; then
+  info "Claude Code skills are local. Verify the Claude Chat and Cowork account plugin separately (README.md#claude-chat-and-cowork)."
+fi
 info "done"
 [[ $SKILL_WARNING_STATUS -eq 0 ]] || exit "$SKILL_WARNING_STATUS"

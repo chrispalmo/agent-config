@@ -74,6 +74,21 @@ Skills for Codex and Cursor share `~/.agents/skills`; Claude Code uses `~/.claud
 
 For skills owned/versioned in another repository, use the explicit [external-source installation flow](docs/external-skills.md). Its local configuration pins the repository, skill path and packaged contents; the owning source stays outside agent-config. Default installs, pruning and uninstall preserve external installations. This mode requires Python 3.9+ and does not fetch sources or roll them out to other machines.
 
+## Claude Chat and Cowork
+
+Claude Code discovers personal skills on the machine where it runs. Claude Chat and Cowork discover plugins saved to the signed-in Claude account. A plugin already installed on that account follows it to a replacement Mac. Check the account separately when moving hosts or switching accounts. [Anthropic's plugin guide](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
+
+Build the account plugin from the reviewed Git revision. The filename can be any unused `.plugin` path. The packager prints the expected version and skill count.
+
+```bash
+python3 scripts/package-claude-plugin.py ~/Downloads/agent-config.plugin
+python3 scripts/package-claude-plugin.py --check ~/Downloads/agent-config.plugin
+```
+
+The default revision is `HEAD`. Pass `--revision <commit>` to either command for a pinned release. The archive contains the registered skills and their committed supporting files. Local rules, external installations and uncommitted work have separate lifecycles.
+
+In the intended account, open **Plugins → Add → Upload plugin** and choose the archive. For later catalog changes, build a new archive and update the account copy. Check the **Agent config** plugin's version and Skills list against the packager output. In a fresh chat, type `/project-audit` and confirm the suggestion says **Agent config plugin**. Press Escape and clear the composer. This checks skill discovery. Skills that use a local archive, CLI or browser still need those tools in the session where they run.
+
 ## SF1 artifact delivery
 
 The always-on [SF1 artifact delivery rule](rules/sf1-artifacts/RULE.md) discovers `artifact-box` through `~/.config/snowflake1/artifact-box.json` on enrolled hosts. The host configuration points to the service usage guide. The project-owned `artifact-box` skill installs separately through the [external-source flow](docs/external-skills.md). Installing the rule does not enroll a machine, connect repositories to SF1, or authorize publication.

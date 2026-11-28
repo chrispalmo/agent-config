@@ -72,6 +72,7 @@ plant_bundled() {
 # Default install fills skills and rules for Cursor, Claude, and Codex.
 reset_roots
 expect_exit 0 "default install" "$INSTALL"
+assert_contains "$WORKDIR/out" "Verify the Claude Chat and Cowork account plugin separately"
 assert_skill "$CODEX_SKILLS/design-tool/SKILL.md" "$REPO_ROOT/skills/_collections/design/design-tool/SKILL.md"
 assert_skill "$CLAUDE_SKILLS/project-bootstrap/SKILL.md" "$REPO_ROOT/skills/_collections/project-management/project-bootstrap/SKILL.md"
 cmp -s "$CODEX_SKILLS/project-audit/references/audit-rubric.md" \

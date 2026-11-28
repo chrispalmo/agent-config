@@ -10,6 +10,8 @@ The [4 November design-installation check](audits/evidence/2026-11-04-design-ins
 
 The [bounded activation-signal comparison](audits/evidence/2026-10-23-batch5-activation/README.md) reuses those receipts and checks retained payloads against maintained archive adapters. It found no dedicated activation counter or payload-loss defect requiring repair. Documented native telemetry exports remain unvalidated locally; file reads and startup inventory do not establish complete usage counts. No continuous collector or longitudinal programme was started.
 
+On 28 November 2026 the local Claude Code file check passed for all 24 catalog skills. The signed-in Claude Desktop chat showed only bundled skills. After the [account plugin installation](../README.md#claude-chat-and-cowork), Claude listed all 24 and offered `/project-audit` in a fresh chat and `/decision-criteria` in the original chat. These observations establish account discovery. Helper execution depends on the tools available in each session.
+
 ## Authority
 
 | Subject | Canonical source |
@@ -41,9 +43,12 @@ python3 scripts/test-content.py
 python3 scripts/test-rule-references.py
 python3 scripts/test-cursor-rule-context.py
 python3 scripts/test-external-skills.py
+python3 scripts/test-claude-plugin.py
 ./scripts/test-install.sh
 git diff --check
 ```
+
+For releases intended for Claude Chat or Cowork, follow the [account plugin build and discovery check](../README.md#claude-chat-and-cowork). The package test covers catalog contents. Account verification uses the version in Plugins and a named skill in a fresh chat.
 
 For design-review runtime, release or updater changes, also run `python3 scripts/test-design-review-template.py`. It checks immutable release/source agreement, consumer-file preservation, dry runs, conflicts, rollback and interruption recovery. Follow the [template release procedure](../skills/_collections/design/design-review/references/template-updates.md) when runtime assets change; skill prose and authoring-helper edits do not themselves require a new template release.
 

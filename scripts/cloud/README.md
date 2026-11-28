@@ -96,7 +96,7 @@ Do **not** put this bootstrap in `start` or `terminals`. Those run at agent star
 
 Official overview: [Configure cloud environments](https://code.claude.com/docs/en/cloud-environments).
 
-The same environment is used from [claude.ai/code](https://claude.ai/code), the Claude mobile Code tab, `claude --cloud`, and the Desktop app. **Remote Control** is your laptop and already sees local `~/.claude`. Do not use this stub for Remote Control.
+The same environment is used from [claude.ai/code](https://claude.ai/code), the Claude mobile Code tab, `claude --cloud`, and Claude Desktop when a Code session uses that cloud environment. **Remote Control** is your laptop and already sees local `~/.claude`. Do not use this stub for Remote Control. Regular Claude Chat and Cowork use the [Claude account plugin](../../README.md#claude-chat-and-cowork).
 
 1. Finish Claude Code on the web onboarding so you have at least the Default environment.
 2. Open [claude.ai/code](https://claude.ai/code).
