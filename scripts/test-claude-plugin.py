@@ -19,10 +19,11 @@ class ClaudePluginTest(unittest.TestCase):
         self.root = Path(temp.name)
         self.script = self.root / "scripts/package-claude-plugin.py"
         self.script.parent.mkdir()
-        shutil.copyfile(Path(__file__).with_name(self.script.name), self.script)
-        shutil.copyfile(Path(__file__).with_name("rule-references.py"), self.script.parent / "rule-references.py")
+        # Include sibling modules imported by the repository's rule renderer.
+        for helper in Path(__file__).resolve().parent.glob("*.py"):
+            if not helper.name.startswith("test-"):
+                shutil.copyfile(helper, self.script.parent / helper.name)
         self.publisher = self.script.parent / "update-claude-marketplace.py"
-        shutil.copyfile(Path(__file__).with_name(self.publisher.name), self.publisher)
         self.bundle = self.root / "release.plugin"
         self.git("init", "-q")
         self.write("skills/skills.manifest", "one\n_collections/group/two # grouped skill\n")
