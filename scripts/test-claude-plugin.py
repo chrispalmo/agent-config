@@ -2,6 +2,7 @@
 """Exercise account plugin releases without touching an installed Claude account."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -20,6 +21,8 @@ class ClaudePluginTest(unittest.TestCase):
         self.script.parent.mkdir()
         shutil.copyfile(Path(__file__).with_name(self.script.name), self.script)
         shutil.copyfile(Path(__file__).with_name("rule-references.py"), self.script.parent / "rule-references.py")
+        self.publisher = self.script.parent / "update-claude-marketplace.py"
+        shutil.copyfile(Path(__file__).with_name(self.publisher.name), self.publisher)
         self.bundle = self.root / "release.plugin"
         self.git("init", "-q")
         self.write("skills/skills.manifest", "one\n_collections/group/two # grouped skill\n")
@@ -105,6 +108,66 @@ class ClaudePluginTest(unittest.TestCase):
         self.bundle.unlink()
         self.package("--revision", original)
         self.assertEqual(self.bundle.read_bytes(), saved)
+
+    def publish(self, *args, success=True):
+        result = subprocess.run([sys.executable, self.publisher, *args], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(result.returncode == 0, success, result.stderr)
+
+    def test_commit_hook_releases_the_staged_change_and_skips_private_history(self):
+        self.publish("--staged")
+        self.git("add", "scripts")
+        self.git("commit", "-qm", "initial public marketplace")
+        initial = self.git("rev-parse", "HEAD")
+        version_path = "dist/claude/agent-config/.claude-plugin/plugin.json"
+        first = json.loads((self.root / version_path).read_text())["version"]
+        self.git("update-ref", "refs/remotes/origin/main", initial)
+        self.publish("--install-hook")
+        hook = self.root / ".git/hooks/pre-commit"
+        self.assertTrue(os.access(hook, os.X_OK))
+        self.write("skills/one/SKILL.md", "staged new skill")
+        self.git("add", "skills/one/SKILL.md")
+        self.write("skills/one/SKILL.md", "private unstaged edit")
+        remote = "remote.origin.url=https://github.com/chrispalmo/agent-config.git"
+        commit = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                  "-c", "commit.gpgSign=false", "-c", remote,
+                  "-c", f"core.hooksPath={hook.parent}", "commit", "-qm"]
+        subprocess.run([*commit, "update a public skill"], cwd=self.root, check=True, capture_output=True)
+        output = "dist/claude/agent-config/skills/one/SKILL.md"
+        self.assertEqual(self.git("show", "HEAD:" + output), "staged new skill")
+        self.assertEqual((self.root / "skills/one/SKILL.md").read_text(), "private unstaged edit")
+        second = json.loads(self.git("show", "HEAD:" + version_path))["version"]
+        self.assertGreater(int(second.split("+")[0].split(".")[2]), int(first.split("+")[0].split(".")[2]))
+        self.publish("--staged")
+        self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
+        # A split checkout shares the same hook but has no published marketplace common ancestor.
+        self.git("update-ref", "refs/remotes/origin/main", initial + "^")
+        self.git("add", "skills/one/SKILL.md")
+        subprocess.run([*commit, "private branch change"], cwd=self.root, check=True, capture_output=True)
+        self.assertEqual(self.git("show", "HEAD:" + output), "staged new skill")
+        self.publish("--remove-hook")
+        self.assertFalse(hook.exists())
+
+    def test_retirement_and_foreign_files_are_preserved_on_failure(self):
+        self.publish("--staged")
+        self.git("commit", "-qm", "initial marketplace")
+        self.write("skills/skills.manifest", "one\n")
+        self.git("add", "skills/skills.manifest")
+        output = self.root / "dist/claude/agent-config/skills/two/SKILL.md"
+        output.write_text("unsaved user edit")
+        before = self.git("write-tree")
+        self.publish("--staged", success=False)
+        self.assertEqual(self.git("write-tree"), before)
+        self.assertEqual(output.read_text(), "unsaved user edit")
+        self.git("restore", "--", str(output))
+        foreign = output.parent / "extra.local"
+        foreign.write_text("keep")
+        self.publish("--staged")
+        self.assertFalse(output.exists())
+        self.assertEqual(foreign.read_text(), "keep")
+        hook = self.write(".git/hooks/pre-commit", "#!/bin/sh\nexit 0\n")
+        self.publish("--install-hook", success=False)
+        self.publish("--remove-hook")
+        self.assertEqual(hook.read_text(), "#!/bin/sh\nexit 0\n")
 
     def test_invalid_catalog_creates_no_package(self):
         for manifest in ("one\n_collections/group/one", "missing", "../drafts/three"):

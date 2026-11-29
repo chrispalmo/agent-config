@@ -28,7 +28,11 @@ CURSOR_RULES="${CURSOR_RULES:-$HOME/.cursor/rules}"
 CURSOR_HOOKS="${CURSOR_HOOKS:-}"
 CLAUDE_RULES="${CLAUDE_RULES:-$HOME/.claude/rules}"
 CLAUDE_MD="${CLAUDE_MD:-$HOME/.claude/CLAUDE.md}"
-CODEX_AGENTS="${CODEX_AGENTS:-$HOME/.codex/AGENTS.md}"
+CODEX_AGENTS="${CODEX_AGENTS:-$CODEX_HOME/AGENTS.md}"
+
+uses_standard_skill_roots() {
+  [[ "$CURSOR_SKILLS" == "$HOME/.agents/skills" && "$CODEX_SKILLS" == "$HOME/.agents/skills" && "$CLAUDE_SKILLS" == "$HOME/.claude/skills" ]]
+}
 
 die() { echo "$SCRIPT_NAME: error: $*" >&2; exit 1; }
 info() { echo "$SCRIPT_NAME: $*"; }

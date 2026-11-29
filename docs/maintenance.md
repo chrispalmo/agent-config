@@ -12,6 +12,8 @@ The [bounded activation-signal comparison](audits/evidence/2026-10-23-batch5-act
 
 On 28 November 2026 the local Claude Code file check passed for all 24 catalog skills. The signed-in Claude Desktop chat showed only bundled skills. After the [account plugin installation](../README.md#claude-chat-and-cowork), Claude listed all 24 and offered `/project-audit` in a fresh chat and `/decision-criteria` in the original chat. These observations establish account discovery. Helper execution depends on the tools available in each session.
 
+On 29 November 2026, five fresh local Codex prompts included the complete installed guidance, including the addressing and conversation-numbering rules. A retained chat had received both and used ordinary bullets in its final reply. The installer separately omitted file-scoped Codex rules and resolved a custom Codex profile to the default profile’s rules file. The installer tests cover both repairs. Use the [native Codex prompt check](../scripts/check-codex-rules.py) in the affected workspace when a reply suggests missing guidance.
+
 ## Authority
 
 | Subject | Canonical source |

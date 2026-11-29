@@ -14,8 +14,13 @@ Usage: ./scripts/uninstall.sh [--skills|--rules] [--all|--cursor|--claude|--agen
 
 Remove this repo's managed skills, supporting resources, and generated rules.
 External skills require their explicit config and agent targets; defaults preserve them.
+  --claude-marketplace-hook  remove only the managed hook from this repository clone
 USAGE
 }
+
+if [[ $# -eq 1 && "$1" == --claude-marketplace-hook ]]; then
+  exec python3 "$REPO_ROOT/scripts/update-claude-marketplace.py" --remove-hook
+fi
 
 WANTS_SKILLS=0
 WANTS_RULES=0
@@ -110,3 +115,7 @@ if [[ $WANTS_RULES -eq 1 ]]; then
 fi
 
 info "done"
+
+if [[ $WANTS_SKILLS -eq 1 && $WANTS_RULES -eq 1 && $WANTS_CLAUDE -eq 1 && $WANTS_AGENTS -eq 1 ]] && uses_standard_skill_roots && [[ -e "$REPO_ROOT/.git" ]]; then
+  python3 "$REPO_ROOT/scripts/update-claude-marketplace.py" --remove-hook
+fi

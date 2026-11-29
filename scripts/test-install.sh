@@ -94,7 +94,8 @@ assert_missing "$CODEX_SKILLS/neon-neo-brutalist-minimal/references/theme-toggle
 assert_contains "$CODEX_AGENTS" 'Call the user Chris. When the intended recipient of a reply is another agent, address that agent as "boss".'
 assert_contains "$CODEX_AGENTS" "make the initial substantive reply and final result understandable on their own"
 assert_contains "$CODEX_AGENTS" 'Always create `CLAUDE.md`'
-assert_not_contains "$CODEX_AGENTS" "Do not hard-wrap Markdown prose"
+assert_contains "$CODEX_AGENTS" 'Apply this rule only to paths matching `**/*.md`.'
+assert_contains "$CODEX_AGENTS" "Do not hard-wrap Markdown prose"
 assert_skill "$CURSOR_SKILLS/design-tool/SKILL.md" "$REPO_ROOT/skills/_collections/design/design-tool/SKILL.md"
 for root in "$CODEX_SKILLS" "$CLAUDE_SKILLS" "$CURSOR_SKILLS"; do
   while IFS= read -r path; do
@@ -463,6 +464,17 @@ assert_contains "$CLAUDE_RULES/markdown-no-hard-wrap.md" "paths:"
 assert_contains "$CLAUDE_RULES/markdown-no-hard-wrap.md" '  - "**/*.md"'
 assert_not_contains "$CLAUDE_RULES/address-the-user.md" "paths:"
 ok "rule adapters"
+
+# A separate Codex profile gets its own rules and references.
+reset_roots
+expect_exit 0 "custom Codex profile" env -u CODEX_AGENTS "$INSTALL" --rules --agents
+assert_managed "$CODEX_HOME/AGENTS.md"
+assert_contains "$CODEX_HOME/AGENTS.md" '## conversation-numbering'
+assert_file "$CODEX_HOME/AGENTS.md.resources/visual-design-default/references/theme-toggle.svg"
+assert_missing "$CODEX_AGENTS"
+expect_exit 0 "custom Codex profile uninstall" env -u CODEX_AGENTS "$UNINSTALL" --rules --agents
+assert_missing "$CODEX_HOME/AGENTS.md"
+ok "custom Codex profile"
 
 # Stale managed rule file is pruned.
 reset_roots

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the Claude account plugin or Git marketplace from committed catalogs."""
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -87,11 +88,29 @@ def account_rules(archive, files):
     return len(rules)
 
 
+def release_version(tree, files):
+    # The counter advances once per changed published payload. A staged tree and
+    # the resulting commit produce the same version, including after a retry.
+    digest = hashlib.sha256()
+    for name, (data, mode) in sorted(files.items()):
+        digest.update(encoded_json([name, bool(mode & 0o111), hashlib.sha256(data).hexdigest()]))
+    suffix = "sha" + digest.hexdigest()[:16]
+    path = PLUGIN_DIR + "/.claude-plugin/plugin.json"
+    previous = 0
+    if git("ls-tree", tree, "--", path):
+        metadata = json.loads(git("show", tree + ":" + path))
+        match = re.fullmatch(r"2\.0\.(\d+)\+(g[0-9a-f]+|sha[0-9a-f]+)", metadata["version"])
+        if metadata["name"] != "agent-config" or not match:
+            raise ValueError("unexpected previous marketplace version")
+        if match[2] == suffix:
+            return metadata["version"]
+        previous = int(match[1])
+    return f"2.0.{previous + 1}+{suffix}"
+
+
 def plugin_files(revision):
-    commit = git("rev-parse", "--verify", "--end-of-options", revision + "^{commit}").decode().strip()
-    inputs = ["skills", "rules", "scripts/package-claude-plugin.py", "scripts/rule-references.py"]
-    source, timestamp = git("log", "-1", "--format=%H %ct", commit, "--", *inputs).decode().split()
-    snapshot = git("archive", "--format=tar", commit, "--", "skills", "rules")
+    tree = git("rev-parse", "--verify", "--end-of-options", revision + "^{tree}").decode().strip()
+    snapshot = git("archive", "--format=tar", tree, "--", "skills", "rules")
     files = {}
     with tarfile.open(fileobj=io.BytesIO(snapshot)) as archive:
         skills = catalog(archive, "skills")
@@ -103,7 +122,7 @@ def plugin_files(revision):
             if f"skills/{name}/SKILL.md" not in files:
                 raise ValueError(f"missing skills/{path}/SKILL.md")
         rules = account_rules(archive, files)
-    version = f"2.0.{timestamp}+g{source[:12]}"
+    version = release_version(tree, files)
     metadata = {
         "name": "agent-config", "version": version,
         "description": f"{len(skills)} catalog skills and {rules} personal rules from agent-config.",

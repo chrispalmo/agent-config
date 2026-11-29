@@ -63,7 +63,7 @@ class RuleReferences(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, result.stdout)
         return result
 
-    def test_all_targets_resolve_installed_links_and_codex_omits_scoped(self):
+    def test_all_targets_resolve_installed_links_including_scoped(self):
         self.run_installer()
         outputs = (
             Path(self.env["CURSOR_RULES"]) / "visual.mdc",
@@ -72,16 +72,16 @@ class RuleReferences(unittest.TestCase):
         )
         for output in outputs:
             links = re.findall(r'\]\(<([^>]+)>', output.read_text())
-            self.assertEqual(len(links), 2)
+            self.assertEqual(len(links), 4 if output == Path(self.env["CODEX_AGENTS"]) else 2)
             for link in links:
                 target = Path(unquote(link.split("#", 1)[0]))
                 self.assertTrue(target.is_file(), target)
                 self.assertTrue(target.is_relative_to(self.targets))
             self.assertIn('"Reference"', output.read_text())
-        for key, root in self.resources.items():
+        for root in self.resources.values():
             self.assertEqual((root / "visual/references/theme.svg").read_bytes(),
                              (self.rules / "visual/references/theme.svg").read_bytes())
-            self.assertEqual((root / "scoped").exists(), key != "CODEX_AGENTS")
+            self.assertTrue((root / "scoped/references/theme.svg").is_file())
         self.run_installer()
         self.assertFalse((Path(self.env["CURSOR_RULES"]) / "references").exists())
 
@@ -104,15 +104,16 @@ class RuleReferences(unittest.TestCase):
         source.write_text(source.read_text().split("# Test", 1)[0] + "# Test\nNo reference needed.\n")
         shutil.rmtree(self.rules / "visual/references")
         self.run_installer(targets=("--agents",))
-        self.assertFalse(self.resources["CODEX_AGENTS"].exists())
+        self.assertFalse((self.resources["CODEX_AGENTS"] / "visual").exists())
+        self.assertTrue((self.resources["CODEX_AGENTS"] / "scoped/references/theme.svg").is_file())
 
-    def test_codex_prunes_references_when_rule_becomes_scoped(self):
+    def test_codex_keeps_references_and_adds_scope_when_rule_changes(self):
         self.run_installer(targets=("--agents",))
         source = self.rules / "visual/RULE.md"
         source.write_text(source.read_text().replace('alwaysApply: true', 'alwaysApply: false\nglobs: "**/*.md"'))
         self.run_installer(targets=("--agents",))
-        self.assertFalse(self.resources["CODEX_AGENTS"].exists())
-        self.assertNotIn('theme.svg', Path(self.env["CODEX_AGENTS"]).read_text())
+        self.assertTrue((self.resources["CODEX_AGENTS"] / "visual/references/theme.svg").is_file())
+        self.assertIn('Apply this rule only to paths matching `**/*.md`.', Path(self.env["CODEX_AGENTS"]).read_text())
 
     def test_foreign_clash_aborts_before_other_targets_are_written(self):
         foreign = self.resources["CODEX_AGENTS"] / "visual"

@@ -37,12 +37,7 @@ jobs:
             git fetch --no-tags origin main
             git switch --detach FETCH_HEAD
             python3 scripts/test-claude-plugin.py
-            candidate=$(mktemp -d)
-            python3 scripts/package-claude-plugin.py --marketplace "$candidate"
-            mkdir -p .claude-plugin dist/claude/agent-config
-            cp "$candidate/.claude-plugin/marketplace.json" .claude-plugin/
-            rsync -a --delete "$candidate/dist/claude/agent-config/" dist/claude/agent-config/
-            git add -- .claude-plugin/marketplace.json dist/claude/agent-config
+            python3 scripts/update-claude-marketplace.py --staged
             if git diff --cached --quiet; then exit 0; fi
             git commit -m "Refresh the Claude account marketplace"
             if git push origin HEAD:refs/heads/main; then exit 0; fi
