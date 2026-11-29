@@ -19,6 +19,7 @@ class ClaudePluginTest(unittest.TestCase):
         self.script = self.root / "scripts/package-claude-plugin.py"
         self.script.parent.mkdir()
         shutil.copyfile(Path(__file__).with_name(self.script.name), self.script)
+        shutil.copyfile(Path(__file__).with_name("rule-references.py"), self.script.parent / "rule-references.py")
         self.bundle = self.root / "release.plugin"
         self.git("init", "-q")
         self.write("skills/skills.manifest", "one\n_collections/group/two # grouped skill\n")
@@ -27,7 +28,11 @@ class ClaudePluginTest(unittest.TestCase):
         self.write("skills/_collections/group/two/scripts/tool", "helper").chmod(0o755)
         self.write("skills/unlisted/SKILL.md", "outside the catalog")
         self.write("drafts/three/SKILL.md", "pending review")
-        self.write("rules/one/RULE.md", "local rule")
+        self.write("rules/rules.manifest", "one\nmarkdown\n")
+        self.write("rules/one/RULE.md", "---\nname: one\nalwaysApply: true\n---\nCall the human by name.")
+        self.write("rules/markdown/RULE.md", '---\nname: markdown\nalwaysApply: false\nglobs: "**/*.md"\n---\n[Example](references/example.txt)')
+        self.write("rules/markdown/references/example.txt", "example")
+        self.write("rules/unlisted/RULE.md", "private test file")
         self.commit()
 
     def write(self, path, value):
@@ -59,11 +64,33 @@ class ClaudePluginTest(unittest.TestCase):
         self.package("--check")
         with zipfile.ZipFile(self.bundle) as plugin:
             self.assertEqual(set(plugin.namelist()), {".claude-plugin/plugin.json", "skills/one/SKILL.md",
-                                                      "skills/two/SKILL.md", "skills/two/scripts/tool"})
+                                                      "skills/two/SKILL.md", "skills/two/scripts/tool",
+                                                      "skills/agent-config-rules/SKILL.md",
+                                                      "skills/agent-config-rules/references/markdown/example.txt"})
             self.assertEqual(json.loads(plugin.read(".claude-plugin/plugin.json"))["name"], "agent-config")
             self.assertEqual(plugin.read("skills/one/SKILL.md"), b"first skill")
             self.assertEqual(plugin.read("skills/two/scripts/tool"), b"helper")
             self.assertTrue(plugin.getinfo("skills/two/scripts/tool").external_attr >> 16 & 0o100)
+
+    def test_marketplace_and_zip_offer_identical_content_and_scoped_rules(self):
+        self.package()
+        output = self.root / "marketplace"
+        subprocess.run([sys.executable, self.script, "--marketplace", output], check=True, capture_output=True)
+        index = json.loads((output / ".claude-plugin/marketplace.json").read_text())
+        descriptor = index["plugins"][0]
+        directory = output / descriptor["source"]
+        with zipfile.ZipFile(self.bundle) as plugin:
+            actual = {p.relative_to(directory).as_posix(): p.read_bytes() for p in directory.rglob("*") if p.is_file()}
+            self.assertEqual(actual, {name: plugin.read(name) for name in plugin.namelist()})
+        self.assertEqual(json.loads(actual[".claude-plugin/plugin.json"])["version"], descriptor["version"])
+        instructions = actual["skills/agent-config-rules/SKILL.md"].decode()
+        self.assertIn("Call the human by name.", instructions)
+        self.assertIn("Apply only to paths matching `**/*.md`.", instructions)
+        self.assertIn("(<references/markdown/example.txt>)", instructions)
+        self.assertNotIn("private test file", instructions)
+        self.write("rules/one/RULE.md", "---\nname: one\nalwaysApply: true\n---\nRevised account rule.")
+        self.commit()
+        self.package("--check", success=False)
 
     def test_stale_release_preserved_and_old_revision_reproducible(self):
         original = self.git("rev-parse", "HEAD")

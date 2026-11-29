@@ -1,0 +1,50 @@
+name: Update Claude marketplace
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'skills/**'
+      - 'rules/**'
+      - 'scripts/package-claude-plugin.py'
+      - 'scripts/rule-references.py'
+      - '.github/workflows/claude-marketplace.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: claude-marketplace
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Build and publish the current catalog
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            git switch --detach FETCH_HEAD
+            python3 scripts/test-claude-plugin.py
+            candidate=$(mktemp -d)
+            python3 scripts/package-claude-plugin.py --marketplace "$candidate"
+            mkdir -p .claude-plugin dist/claude/agent-config
+            cp "$candidate/.claude-plugin/marketplace.json" .claude-plugin/
+            rsync -a --delete "$candidate/dist/claude/agent-config/" dist/claude/agent-config/
+            git add -- .claude-plugin/marketplace.json dist/claude/agent-config
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Refresh the Claude account marketplace"
+            if git push origin HEAD:refs/heads/main; then exit 0; fi
+          done
+          exit 1

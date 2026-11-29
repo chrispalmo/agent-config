@@ -48,7 +48,7 @@ python3 scripts/test-claude-plugin.py
 git diff --check
 ```
 
-For releases intended for Claude Chat or Cowork, follow the [account plugin build and discovery check](../README.md#claude-chat-and-cowork). The package test covers catalog contents. Account verification uses the version in Plugins and a named skill in a fresh chat.
+For Claude Chat and Cowork, verify the [published Git marketplace and account enrollment](../README.md#claude-chat-and-cowork). The package test covers the catalogs, supporting files and path-scoped instructions. Compare the generated files with the published default branch. Check the version and command suggestions in Claude to verify account delivery.
 
 For design-review runtime, release or updater changes, also run `python3 scripts/test-design-review-template.py`. It checks immutable release/source agreement, consumer-file preservation, dry runs, conflicts, rollback and interruption recovery. Follow the [template release procedure](../skills/_collections/design/design-review/references/template-updates.md) when runtime assets change; skill prose and authoring-helper edits do not themselves require a new template release.
 

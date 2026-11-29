@@ -39,7 +39,7 @@ Default install and `--all` write skills and rules for Cursor, Claude Code, and 
 
 Rule installation and removal require Python 3.9+ (standard library only). Rules may keep supporting files under `rules/<name>/references/` and link to them with ordinary inline Markdown links such as `[example](references/example.svg)`. Use an angle-bracket destination for filenames containing spaces or parentheses. The installer checks these links and rewrites them to absolute installed paths, preserving optional fragments and quoted titles. Reference-style Markdown definitions and paths outside `references/` are not rewritten.
 
-Rule references are installed outside native rule-discovery directories: beside the Cursor/Claude rules directory in `<rules-directory>.resources/<name>/references/`, and beside Codex's generated instruction file in `<AGENTS-file>.resources/<name>/references/`. These locations follow destination overrides. Codex receives references only for its always-on rules. Reinstallation refreshes owned reference directories and removes retired ones; uninstall removes owned references while preserving unrelated files. Foreign destination clashes abort before installation writes, and source reference trees must contain regular files/directories rather than symlinks. Pending-review drafts are excluded.
+Rule references are installed outside native rule-discovery directories: beside the Cursor/Claude rules directory in `<rules-directory>.resources/<name>/references/`, and beside Codex's generated instruction file in `<AGENTS-file>.resources/<name>/references/`. These locations follow destination overrides. Codex receives every rule and its references. File-scoped rules carry their path patterns in the generated instructions. Reinstallation refreshes owned reference directories and removes retired ones; uninstall removes owned references while preserving unrelated files. Foreign destination clashes abort before installation writes, and source reference trees must contain regular files/directories rather than symlinks. Pending-review drafts are excluded.
 
 Cursor rule installation also adds a managed global [`sessionStart` hook](https://cursor.com/docs/hooks#sessionstart). When the workspace is outside the installed rules' ancestor tree, it supplies always-on rule bodies before work starts and links scoped rules for the agent to read when their patterns apply. Workspaces already covered by native ancestor discovery receive no duplicate context. The hook reads the installed `.mdc` files and their resolved reference links; canonical guidance stays in `rules/`.
 
@@ -76,18 +76,17 @@ For skills owned/versioned in another repository, use the explicit [external-sou
 
 ## Claude Chat and Cowork
 
-Claude Code discovers personal skills on the machine where it runs. Claude Chat and Cowork discover plugins saved to the signed-in Claude account. A plugin already installed on that account follows it to a replacement Mac. Check the account separately when moving hosts or switching accounts. [Anthropic's plugin guide](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
+Claude Chat and Cowork get skills from the signed-in account. Enroll the intended account once in **Plugins → Add → Add marketplace → Add from a repository**. Enter `chrispalmo/agent-config`, sync the marketplace, then add **Agent config** from **agent-config-catalog**. The account installation follows you to a replacement Mac. [Anthropic's plugin guide](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
 
-Build the account plugin from the reviewed Git revision. The filename can be any unused `.plugin` path. The packager prints the expected version and skill count.
+To apply the catalog's rules by default, append this sentence to the account's existing **Settings → Your Claude → Instructions** (called **Account → Instructions for Claude** in some versions):
 
-```bash
-python3 scripts/package-claude-plugin.py ~/Downloads/agent-config.plugin
-python3 scripts/package-claude-plugin.py --check ~/Downloads/agent-config.plugin
-```
+> At the start of every conversation, read and follow the agent-config-rules skill from the Agent config plugin. Apply file-scoped rules only to matching files.
 
-The default revision is `HEAD`. Pass `--revision <commit>` to either command for a pinned release. The archive contains the registered skills and their committed supporting files. Local rules, external installations and uncommitted work have separate lifecycles.
+The [marketplace builder](scripts/package-claude-plugin.py) reads committed catalog inputs and produces a versioned plugin with the registered skills, their files, and one additional skill containing all registered rules and their references. The Git source is the update channel. The generated [marketplace index](.claude-plugin/marketplace.json) and `dist/claude/agent-config/` are build output. Changes belong in the source catalogs. A repository administrator can install the [GitHub Actions publisher](scripts/cloud/claude-marketplace.yml) under `.github/workflows/` to rebuild the marketplace on changes to the default branch. Local-only skills and external installations retain their own distribution.
 
-In the intended account, open **Plugins → Add → Upload plugin** and choose the archive. For later catalog changes, build a new archive and update the account copy. Check the **Agent config** plugin's version and Skills list against the packager output. In a fresh chat, type `/project-audit` and confirm the suggestion says **Agent config plugin**. Press Escape and clear the composer. This checks skill discovery. Skills that use a local archive, CLI or browser still need those tools in the session where they run.
+For migration or troubleshooting, compare the installed plugin version with the [published version](https://github.com/chrispalmo/agent-config/blob/main/.claude-plugin/marketplace.json), then type `/project-audit` and `/agent-config-rules` in a fresh chat. Check that the suggestions come from the catalog. If Claude still shows an older version, refresh the marketplace in Claude and update the installed plugin. Personal and organization marketplaces have different sync controls. [Organization sync](https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization)
+
+For offline recovery, build a snapshot with `python3 scripts/package-claude-plugin.py --revision <commit> ~/Downloads/agent-config.plugin` and compare it with `--check`. An upload under **My Uploads** is a snapshot. Preserve any account-only skills before switching a previous upload off. Skills that use a local archive, CLI or browser also need access to those tools in the session.
 
 ## SF1 artifact delivery
 
