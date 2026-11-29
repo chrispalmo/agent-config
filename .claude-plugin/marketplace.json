@@ -1,0 +1,14 @@
+{
+  "name": "agent-config-catalog",
+  "owner": {
+    "name": "agent-config"
+  },
+  "plugins": [
+    {
+      "name": "agent-config",
+      "version": "2.0.1795938932+g82858c5df2fe",
+      "description": "24 catalog skills and 12 personal rules from agent-config.",
+      "source": "./dist/claude/agent-config"
+    }
+  ]
+}
