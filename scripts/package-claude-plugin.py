@@ -88,24 +88,25 @@ def account_rules(archive, files):
     return len(rules)
 
 
-def release_version(tree, files):
+def release_version(tree, files, metadata):
     # The counter advances once per changed published payload. A staged tree and
     # the resulting commit produce the same version, including after a retry.
-    digest = hashlib.sha256()
+    digest = hashlib.sha256(encoded_json(metadata))
     for name, (data, mode) in sorted(files.items()):
         digest.update(encoded_json([name, bool(mode & 0o111), hashlib.sha256(data).hexdigest()]))
     suffix = "sha" + digest.hexdigest()[:16]
     path = PLUGIN_DIR + "/.claude-plugin/plugin.json"
     previous = 0
     if git("ls-tree", tree, "--", path):
-        metadata = json.loads(git("show", tree + ":" + path))
-        match = re.fullmatch(r"2\.0\.(\d+)\+(g[0-9a-f]+|sha[0-9a-f]+)", metadata["version"])
-        if metadata["name"] != "agent-config" or not match:
+        installed = json.loads(git("show", tree + ":" + path))
+        match = re.fullmatch(r"2\.([01])\.(\d+)\+(g[0-9a-f]+|sha[0-9a-f]+)", installed["version"])
+        if installed["name"] != "agent-config" or not match:
             raise ValueError("unexpected previous marketplace version")
-        if match[2] == suffix:
-            return metadata["version"]
-        previous = int(match[1])
-    return f"2.0.{previous + 1}+{suffix}"
+        if match[1] == "1":
+            if match[3] == suffix:
+                return installed["version"]
+            previous = int(match[2])
+    return f"2.1.{previous + 1}+{suffix}"
 
 
 def plugin_files(revision):
@@ -122,11 +123,11 @@ def plugin_files(revision):
             if f"skills/{name}/SKILL.md" not in files:
                 raise ValueError(f"missing skills/{path}/SKILL.md")
         rules = account_rules(archive, files)
-    version = release_version(tree, files)
     metadata = {
-        "name": "agent-config", "version": version,
+        "name": "agent-config", "author": {"name": "chrispalmo"},
         "description": f"{len(skills)} catalog skills and {rules} personal rules from agent-config.",
     }
+    metadata["version"] = release_version(tree, files, metadata)
     files[".claude-plugin/plugin.json"] = (encoded_json(metadata), 0o644)
     return files, metadata
 
@@ -147,7 +148,8 @@ def marketplace(output, files, metadata):
         raise ValueError(f"marketplace output must be a new or empty directory: {output}")
     output.mkdir(parents=True, exist_ok=True)
     index = {
-        "name": "agent-config-catalog", "owner": {"name": "agent-config"},
+        "name": "agent-config-catalog", "owner": {"name": "chrispalmo"},
+        "description": "Catalog skills and personal rules maintained in agent-config.",
         "plugins": [{**metadata, "source": "./" + PLUGIN_DIR}],
     }
     index_path = output / ".claude-plugin/marketplace.json"

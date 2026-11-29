@@ -1,5 +1,8 @@
 {
   "name": "agent-config",
-  "version": "2.0.1795938933+sha776f862b57b61560",
-  "description": "24 catalog skills and 12 personal rules from agent-config."
+  "author": {
+    "name": "chrispalmo"
+  },
+  "description": "24 catalog skills and 12 personal rules from agent-config.",
+  "version": "2.1.1+sha0c48b3af470e6a77"
 }

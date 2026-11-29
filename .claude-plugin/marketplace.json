@@ -1,13 +1,17 @@
 {
   "name": "agent-config-catalog",
   "owner": {
-    "name": "agent-config"
+    "name": "chrispalmo"
   },
+  "description": "Catalog skills and personal rules maintained in agent-config.",
   "plugins": [
     {
       "name": "agent-config",
-      "version": "2.0.1795938933+sha776f862b57b61560",
+      "author": {
+        "name": "chrispalmo"
+      },
       "description": "24 catalog skills and 12 personal rules from agent-config.",
+      "version": "2.1.1+sha0c48b3af470e6a77",
       "source": "./dist/claude/agent-config"
     }
   ]
