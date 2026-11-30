@@ -78,7 +78,7 @@ For skills owned/versioned in another repository, use the explicit [external-sou
 
 ## Claude Chat and Cowork
 
-Claude Chat and Cowork get skills from the signed-in account. Enroll the intended account once in **Plugins → Add → Add marketplace → Add from a repository**. Enter `chrispalmo/agent-config`, sync the marketplace, then add **Agent config** from **agent-config-catalog**. The account installation follows you to a replacement Mac. [Anthropic's plugin guide](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
+Claude Chat and Cowork get skills from the signed-in account. Enroll the intended account once in **Plugins → Add → Add marketplace → Add from a repository**. Enter `chrispalmo/agent-config`, choose **Use**, leave **Sync automatically** on, and select **Sync**. Open the **Agent config** result from the repository and select **Add** on its details page. Confirm that it says **Added** and shows the published version. The account installation follows you to a replacement Mac. [Anthropic's plugin guide](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
 
 To apply the catalog's rules by default, append this sentence to the account's existing **Settings → Your Claude → Instructions** (called **Account → Instructions for Claude** in some versions):
 
