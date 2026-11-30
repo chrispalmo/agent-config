@@ -1,6 +1,6 @@
 ---
 name: agent-config-rules
-description: Apply the user's personal agent-config instructions when a conversation starts and when applying its rules.
+description: Apply the user's agent-config rules at the start of each conversation, including how to address them, number lists across replies, and follow file-specific instructions.
 ---
 
 # Personal agent rules
