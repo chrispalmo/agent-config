@@ -28,3 +28,5 @@ _collections/browser/browser-session
 _collections/browser/browser-cleanup
 search-agent-chats
 check-usage
+security-review
+change-impact

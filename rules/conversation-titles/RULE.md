@@ -1,6 +1,6 @@
 ---
 name: conversation-titles
-description: Initialize conversation titles once at creation or at the start of the first assistant turn, using project name — topic where applicable
+description: Initialize conversation titles once at creation or at the start of the first assistant turn, using project name - topic where applicable
 alwaysApply: true
 ---
 
@@ -8,9 +8,9 @@ alwaysApply: true
 
 Apply this naming convention exactly once during initial setup: when creating a conversation yourself, or at the start of the first assistant turn in a human-created conversation. For a new conversation that belongs to a named project, use this title format:
 
-`<project> — <short topic>`
+`<project> - <short topic>`
 
-Use the project's displayed name and a spaced em dash. The title is a plain, recognizable label for the conversation's subject, not a summary of its contents or progress.
+Use the project's displayed name and a spaced ASCII hyphen (` - `), which is easy to type on a standard keyboard. The title is a plain, recognizable label for the conversation's subject, not a summary of its contents or progress.
 
 Preserve the exact capitalization of the displayed project name, proper names, brands, acronyms, and code identifiers. Use sentence capitalization for newly generated topic text; do not lowercase the whole title or mechanically convert it to title case. Preserve the capitalization of a full title explicitly supplied by the user.
 
