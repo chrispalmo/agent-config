@@ -129,10 +129,10 @@ class ClaudePluginTest(unittest.TestCase):
         self.git("add", "skills/one/SKILL.md")
         self.write("skills/one/SKILL.md", "private unstaged edit")
         remote = "remote.origin.url=https://github.com/chrispalmo/agent-config.git"
-        commit = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-                  "-c", "commit.gpgSign=false", "-c", remote,
-                  "-c", f"core.hooksPath={hook.parent}", "commit", "-qm"]
-        subprocess.run([*commit, "update a public skill"], cwd=self.root, check=True, capture_output=True)
+        git_with_hook = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                         "-c", "commit.gpgSign=false", "-c", f"core.hooksPath={hook.parent}"]
+        direct = [*git_with_hook, "-c", remote, "commit", "-qm"]
+        subprocess.run([*direct, "update a public skill"], cwd=self.root, check=True, capture_output=True)
         output = "dist/claude/agent-config/skills/one/SKILL.md"
         self.assertEqual(self.git("show", "HEAD:" + output), "staged new skill")
         self.assertEqual((self.root / "skills/one/SKILL.md").read_text(), "private unstaged edit")
@@ -140,11 +140,21 @@ class ClaudePluginTest(unittest.TestCase):
         self.assertGreater(int(second.split("+")[0].split(".")[2]), int(first.split("+")[0].split(".")[2]))
         self.publish("--staged")
         self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
+        # Contributors can publish the same staged package from a fork that tracks the catalog.
+        self.git("update-ref", "refs/remotes/upstream/main", initial)
+        fork = ["-c", "remote.origin.url=https://github.com/example/agent-config",
+                "-c", "remote.upstream.url=git@github.com:chrispalmo/agent-config.git"]
+        self.write("skills/one/SKILL.md", "contributed change")
+        self.git("add", "skills/one/SKILL.md")
+        subprocess.run([*git_with_hook, *fork, "commit", "-qm", "update from a fork"], cwd=self.root, check=True, capture_output=True)
+        self.assertEqual(self.git("show", "HEAD:" + output), "contributed change")
         # A split checkout shares the same hook but has no published marketplace common ancestor.
         self.git("update-ref", "refs/remotes/origin/main", initial + "^")
+        self.write("skills/one/SKILL.md", "local branch edit")
         self.git("add", "skills/one/SKILL.md")
-        subprocess.run([*commit, "private branch change"], cwd=self.root, check=True, capture_output=True)
-        self.assertEqual(self.git("show", "HEAD:" + output), "staged new skill")
+        result = subprocess.run([*direct, "private branch change"], cwd=self.root, check=True, capture_output=True, text=True)
+        self.assertIn("branch based on origin/main", result.stderr)
+        self.assertEqual(self.git("show", "HEAD:" + output), "contributed change")
         self.publish("--remove-hook")
         self.assertFalse(hook.exists())
 

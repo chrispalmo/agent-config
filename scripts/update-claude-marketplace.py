@@ -54,19 +54,20 @@ def install_hook():
     print(f"Claude marketplace commit hook installed at {path}")
 
 
-def public_clone():
-    result = git("config", "--get", "remote.origin.url", check=False)
-    if result.returncode:
-        return False
-    url = result.stdout.decode().strip().removesuffix(".git")
-    return url in ("https://github.com/chrispalmo/agent-config", "git@github.com:chrispalmo/agent-config",
-                   "ssh://git@github.com/chrispalmo/agent-config")
+def catalog_remote():
+    urls = ("https://github.com/chrispalmo/agent-config", "git@github.com:chrispalmo/agent-config",
+            "ssh://git@github.com/chrispalmo/agent-config")
+    for remote in ("origin", "upstream"):
+        result = git("config", "--get", f"remote.{remote}.url", check=False)
+        if result.returncode == 0 and result.stdout.decode().strip().removesuffix(".git") in urls:
+            return remote
+    return None
 
 
-def public_catalog_branch():
+def public_catalog_branch(remote):
     # The Split worktree and public marketplace share a Git directory. Only a
     # branch descended from the published marketplace should refresh that catalog.
-    base = git("merge-base", "HEAD", "refs/remotes/origin/main", check=False)
+    base = git("merge-base", "HEAD", f"refs/remotes/{remote}/main", check=False)
     if base.returncode:
         return False
     return bool(git("ls-tree", base.stdout.strip().decode(), "--", INDEX).stdout)
@@ -113,14 +114,22 @@ def main():
         install_hook()
     elif args.remove_hook:
         remove_hook()
+    elif args.staged:
+        refresh()
     elif args.setup_for_clone:
-        if (ROOT / ".git").exists() and public_clone() and public_catalog_branch():
+        if (ROOT / ".git").exists() and catalog_remote():
             try:
                 install_hook()
             except ValueError as error:
                 print(f"Claude marketplace hook skipped: {error}", file=sys.stderr)
-    elif args.staged or (public_clone() and public_catalog_branch() and git("diff", "--cached", "--quiet", "--", *INPUTS, check=False).returncode):
-        refresh()
+    else:
+        remote = catalog_remote()
+        if remote and git("diff", "--cached", "--quiet", "--", *INPUTS, check=False).returncode:
+            if public_catalog_branch(remote):
+                refresh()
+            else:
+                print(f"Claude marketplace skipped this branch. To sync these edits, fetch {remote} and submit "
+                      f"the selected catalog changes on a branch based on {remote}/main.", file=sys.stderr)
 
 
 if __name__ == "__main__":
